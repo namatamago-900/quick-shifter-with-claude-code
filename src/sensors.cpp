@@ -100,7 +100,7 @@ namespace sensors {
 
     uint32_t sum = 0;
     for (uint8_t i = 0; i < RPM_AVG_SAMPLES; i++) sum += copy[i];
-    return (uint16_t)(60000000UL / (sum / RPM_AVG_SAMPLES));
+    return (uint16_t)(60000000UL * RPM_AVG_SAMPLES / sum);
   }
 
   /**
