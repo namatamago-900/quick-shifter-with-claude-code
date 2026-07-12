@@ -23,27 +23,54 @@ git branch --show-current     # 現在のブランチを確認
 - **main / master ブランチに直接コミットしない。** 該当する場合は新規ブランチを作成する。
 - `.env` / `credentials` / `*.key` 等の機密ファイルがステージに混入しないか確認する。
 
-### 2. ファイルのステージング
+### 2. コミット単位への分割
 
-`git add -A` / `git add .` は使用禁止。変更ファイルを個別に指定する：
+変更ファイルを **修正の種類・対象レイヤー** ごとにグループ化し、グループごとに個別コミットを作成する。1つの PR に複数コミットが含まれるのが正常。
+
+**分割の判断基準（優先順）：**
+
+1. **変更の種類が異なる** → 必ず分ける
+   - 例: `feat`（機能追加）と `docs`（ドキュメント）は別コミット
+   - 例: `fix`（バグ修正）と `refactor`（構造改善）は別コミット
+
+2. **対象レイヤー・モジュールが異なる** → 原則分ける
+   - 例: `src/sensors.cpp` と `src/gear_logic.cpp` が独立した変更なら別コミット
+   - 例: `src/` と `docs/` は別コミット
+   - 例: 設定ファイル（`config.h`・`.gitignore`・`package.json` 等）は他と分ける
+
+3. **同一モジュールへの関連変更** → まとめてよい
+   - 例: `sensors.h` と `sensors.cpp` の対応する変更は1コミット
+   - 例: 同一機能の実装ファイルと対応するテストファイルは1コミット
+
+**グループ化の作業手順：**
 
 ```sh
-git add path/to/file1 path/to/file2 ...
+# 変更ファイル一覧を確認してグループに振り分ける
+git diff --name-only
+
+# グループ例:
+# [コミット1] src/sensors.h, src/sensors.cpp  → feat(sensors): ...
+# [コミット2] src/gear_logic.h, src/gear_logic.cpp → feat(gear_logic): ...
+# [コミット3] docs/implementation/*.md → docs: ...
 ```
 
-ステージ後に `git diff --staged` で内容を最終確認する。
+### 3. ファイルのステージングとコミット（グループごとに繰り返す）
 
-### 3. コミットメッセージの作成
+`git add -A` / `git add .` は使用禁止。対象ファイルを個別に指定する：
 
-Conventional Commits 形式を使用する：
+```sh
+git add path/to/file1 path/to/file2
+```
+
+ステージ後に `git diff --staged` で内容を最終確認してからコミットする。
+
+**コミットメッセージの形式（Conventional Commits）：**
 
 ```
 <type>(<scope>): <要約（日本語可、50字以内）>
 
 <本文（任意）: 変更の背景・理由。何を・なぜ変えたか>
 ```
-
-**type の選択基準：**
 
 | type | 用途 |
 |------|------|
@@ -69,10 +96,13 @@ EOF
 )"
 ```
 
+上記をグループ数だけ繰り返す（ステージ → 確認 → コミット）。
+
 **禁止事項：**
 - `--no-verify` の使用
 - pre-commit hook の回避
 - 空のコミットメッセージ
+- 異なる種類の変更を1コミットにまとめること
 
 pre-commit hook が失敗した場合は `--amend` せず、問題を修正してから新規コミットを作成する。
 
