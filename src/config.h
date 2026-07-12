@@ -23,6 +23,8 @@
 #define MAX_CUT_MS 120
 // 1→2, 2→3, 3→4, 4→5, 5→6 の遷移に対応。gear (1..5) から REVS_REQUIRED_X10[gear-1]。
 // revs_required を ×10 して整数化（AVR の浮動小数を回避）。PROGMEM で Flash に配置。
+// 値は docs/domain/gear.md のギア比変化率（シフトアップ時のrpm低下率）から算出した理論値であり、
+// 実車テストによる再調整が別途必要。
 #include <avr/pgmspace.h>
 extern const uint16_t REVS_REQUIRED_X10[5] PROGMEM;
 
