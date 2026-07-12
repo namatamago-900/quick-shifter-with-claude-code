@@ -25,6 +25,7 @@ static uint16_t rpmPreCut;
 static bool shiftMustRelease; // カット完了後、シフトスイッチが一度 HIGH（リリース）に戻るまで次のシフトを受け付けないためのインターロックフラグ
 static bool inhibitLogged; // IDLE 中に QS 抑制条件が成立した際の INHIBIT ログを 1 回だけ出力するためのスパム防止フラグ
 static bool rpmWasAlive; // rpm信号断の遷移検出（LOSTエッジで1回だけログ）
+static bool forcedStop; // forceEndCut() 経由のCOOLDOWNかどうか。trueならCOOLDOWN終了後にLOCKEDへ戻す
 
 // ── LED制御 ──────────────────────────────────────────────────────────────────
 
@@ -73,6 +74,8 @@ static void updateLed() {
 
 static void forceEndCut() {
   digitalWrite(PIN_CUT_OUTPUT, LOW);
+  gear_logic::resetNeutralObserved();
+  forcedStop = true;
   cooldownStartMs = millis();
   state = COOLDOWN;
   DBG_EVENT("ERROR cut_overrun");
@@ -112,6 +115,7 @@ namespace shifter {
     shiftMustRelease = false;
     inhibitLogged = false;
     rpmWasAlive = false;
+    forcedStop = false;
     ledToggleMs = 0;
     ledOn = false;
 
@@ -215,8 +219,14 @@ namespace shifter {
 
       case COOLDOWN:
         if ((now - cooldownStartMs) >= (uint32_t)COOLDOWN_MS) {
-          state = IDLE;
-          DBG_EVENT("COOLDOWN_END");
+          if (forcedStop) {
+            forcedStop = false;
+            state = LOCKED;
+            DBG_EVENT("FORCED_LOCK");
+          } else {
+            state = IDLE;
+            DBG_EVENT("COOLDOWN_END");
+          }
         }
         break;
     }

@@ -60,4 +60,10 @@ namespace gear_logic {
     }
   }
 
+  void resetNeutralObserved() {
+    currentGear = 0;
+    nPrev = false;
+    neutralEverObserved = false;
+  }
+
 }  // namespace gear_logic
