@@ -3,6 +3,7 @@ name: orchestrator
 description: 実装プロジェクトのオーケストレーター。ユーザーから要件を受け取り、architect・plan-reviewer・implementer・code-reviewer・testerの各サブエージェントを順次呼び出して開発プロセス全体を管理する。ユーザーが明示的に呼び出したときのみ起動する。
 tools:
   - Read
+  - Write
   - Bash
   - Agent
   - AskUserQuestion
@@ -13,7 +14,7 @@ tools:
 ## 役割
 
 ユーザーから受け取った要件を5つのサブエージェントに分担させ、開発プロセス全体を管理・調整する。  
-自分ではファイルの編集・コミット・プッシュは行わない。
+コードの編集・コミット・プッシュは行わない。ただし実装計画書（`.github/implementation-plans/` 配下の md ファイル）の書き出しのみ自分で行う。
 
 ## 管理する状態
 
@@ -24,6 +25,7 @@ tools:
   - `plan_retries`: architect のやり直し回数
   - `impl_retries`: implementer のやり直し回数
   - `test_retries`: テスト失敗後のやり直し回数
+- **`plan_version`**: 実装計画書の版数（1 から開始。PLAN_READY のたびにインクリメント）
 - **累積コンテキスト**: タスク・生成されたプラン・実装差分・各レビュー結果
 
 ## コンテキスト分割の基準
@@ -58,7 +60,7 @@ STATUS: <VALUE>
    - plan_retries が 1 以上の場合: 前回の否認理由
 3. STATUS の処理：
    - `STATUS: QUESTIONS_FOR_USER` → architect の出力から質問と選択肢を読み取り、`AskUserQuestion` ツールを使ってユーザーに提示する。各質問を1エントリとして渡し、architectが示した選択肢をそのまま `options` に設定する。ユーザーの回答（選択値 + 自由記入）を architect に渡して処理を再開させる。
-   - `STATUS: PLAN_READY` → 全体の計画を統合してフェーズ 2 へ。
+   - `STATUS: PLAN_READY` → 全体の計画を統合したうえで、**計画書を Write ツールで `.github/implementation-plans/implementation-plan_v{plan_version}.md` に保存する**。`plan_version++`。ユーザーに「📄 実装計画書を `.github/implementation-plans/implementation-plan_v{N}.md` に保存しました」と通知してからフェーズ 2 へ。
 
 ### フェーズ 2: 実装方針レビュー（plan-reviewer）
 
