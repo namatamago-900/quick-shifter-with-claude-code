@@ -11,13 +11,21 @@
 #define QS_RPM_MIN 3000
 #define QS_RPM_MAX 8500
 #define RPM_AVG_SAMPLES 4
+static_assert((RPM_AVG_SAMPLES & (RPM_AVG_SAMPLES - 1)) == 0, "RPM_AVG_SAMPLES must be a power of 2 (used as bitmask in & (RPM_AVG_SAMPLES - 1))");
 #define RPM_TIMEOUT_MS 100
+
+// RPM ISR ノイズ対策
+// 周期がこの値未満のパルスは物理的にあり得ない回転数（約10,000rpm相当）として破棄する。
+// レブリミット9,000rpmに対して安全マージンを持たせた閾値。
+#define RPM_MIN_PLAUSIBLE_PERIOD_US 6000UL
 
 // カット時間
 #define MIN_CUT_MS 40
 #define MAX_CUT_MS 120
 // 1→2, 2→3, 3→4, 4→5, 5→6 の遷移に対応。gear (1..5) から REVS_REQUIRED_X10[gear-1]。
 // revs_required を ×10 して整数化（AVR の浮動小数を回避）。PROGMEM で Flash に配置。
+// 値は docs/domain/gear.md のギア比変化率（シフトアップ時のrpm低下率）から算出した理論値であり、
+// 実車テストによる再調整が別途必要。
 #include <avr/pgmspace.h>
 extern const uint16_t REVS_REQUIRED_X10[5] PROGMEM;
 

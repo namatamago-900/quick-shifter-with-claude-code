@@ -45,4 +45,14 @@ namespace gear_logic {
    */
   void notifyShiftCompleted();
 
+  /*
+   * shifter::forceEndCut() から呼ばれる安全側リセット関数。
+   * ギアカウンタ・ニュートラル観測フラグ・エッジ検出状態を初期化し、
+   * hasNeutralBeenObserved() が再び false を返すようにする。
+   * これにより、forceEndCut() 後の COOLDOWN 終了時に shifter が LOCKED へ遷移し、
+   * ニュートラル再観測まで QS 作動が禁止される（下準備としてのリセット）。
+   * 異常発生時（点火カットのタイムアウト強制終了）以外では呼び出さないこと。
+   */
+  void resetNeutralObserved();
+
 }  // namespace gear_logic

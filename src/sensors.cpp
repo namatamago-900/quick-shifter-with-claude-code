@@ -18,7 +18,13 @@ static volatile bool periodsValid;
 static void onRpmPulseISR() {
   uint32_t now = micros();
   if (firstPulseSeen) {
-    periodSamples[sampleIdx] = now - lastPulseMicros;
+    uint32_t period = now - lastPulseMicros;
+    if (period < RPM_MIN_PLAUSIBLE_PERIOD_US) {
+      // あり得ない高回転相当のノイズパルスを破棄。lastPulseMicros は更新しない
+      // （次の正規パルスは直前の正規パルスからの周期として正しく測定される）
+      return;
+    }
+    periodSamples[sampleIdx] = period;
     sampleIdx = (sampleIdx + 1) & (RPM_AVG_SAMPLES - 1);
     if (sampleIdx == 0) periodsValid = true;
   }
@@ -94,7 +100,7 @@ namespace sensors {
 
     uint32_t sum = 0;
     for (uint8_t i = 0; i < RPM_AVG_SAMPLES; i++) sum += copy[i];
-    return (uint16_t)(60000000UL / (sum / RPM_AVG_SAMPLES));
+    return (uint16_t)(60000000UL * RPM_AVG_SAMPLES / sum);
   }
 
   /**

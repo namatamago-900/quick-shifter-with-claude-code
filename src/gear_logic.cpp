@@ -3,7 +3,12 @@
 #include "sensors.h"
 #include <Arduino.h>
 
-const uint16_t REVS_REQUIRED_X10[5] PROGMEM = { 80, 70, 60, 50, 45 };
+// REVS_REQUIRED_X10 の算出根拠:
+// docs/domain/gear.md のシフトアップ時rpm低下率（1→2:71.5%, 2→3:76.5%, 3→4:80.8%,
+// 4→5:87.8%, 5→6:89.4%）から、低下量(100-ratio%)に比例させて算出した理論値。
+// 1→2 を安全側アンカー(8.0revs)とし、他は低下量比でスケーリング。
+// ⚠ 実車テストによる再調整が別途必要（理論値であり実測未検証）。
+const uint16_t REVS_REQUIRED_X10[5] PROGMEM = { 80, 66, 54, 34, 30 };
 
 static uint8_t currentGear;
 static bool nPrev; // 前回ループのニュートラルスイッチ状態フラグ
@@ -58,6 +63,12 @@ namespace gear_logic {
     if (currentGear >= 1 && currentGear < 6) {
       currentGear++;
     }
+  }
+
+  void resetNeutralObserved() {
+    currentGear = 0;
+    nPrev = false;
+    neutralEverObserved = false;
   }
 
 }  // namespace gear_logic
