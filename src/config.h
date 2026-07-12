@@ -11,6 +11,7 @@
 #define QS_RPM_MIN 3000
 #define QS_RPM_MAX 8500
 #define RPM_AVG_SAMPLES 4
+static_assert((RPM_AVG_SAMPLES & (RPM_AVG_SAMPLES - 1)) == 0, "RPM_AVG_SAMPLES must be a power of 2 (used as bitmask in & (RPM_AVG_SAMPLES - 1))");
 #define RPM_TIMEOUT_MS 100
 
 // RPM ISR ノイズ対策
