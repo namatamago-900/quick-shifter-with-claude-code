@@ -13,6 +13,11 @@
 #define RPM_AVG_SAMPLES 4
 #define RPM_TIMEOUT_MS 100
 
+// RPM ISR ノイズ対策
+// 周期がこの値未満のパルスは物理的にあり得ない回転数（約10,000rpm相当）として破棄する。
+// レブリミット9,000rpmに対して安全マージンを持たせた閾値。
+#define RPM_MIN_PLAUSIBLE_PERIOD_US 6000UL
+
 // カット時間
 #define MIN_CUT_MS 40
 #define MAX_CUT_MS 120
